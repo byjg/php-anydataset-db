@@ -33,7 +33,13 @@ abstract class DbPdoDriver implements DbDriverInterface
     protected bool $supportMultiRowset = false;
 
     const string DONT_PARSE_PARAM = "dont_parse_param";
+    const string STRICT_PARAMS = "strict_params";
     const string UNIX_SOCKET = "unix_socket";
+
+    /**
+     * The URI keys read by AnyDataset itself. They are never sent to PDO in the DSN.
+     */
+    const array LIBRARY_KEYS = [self::DONT_PARSE_PARAM, self::STRICT_PARAMS];
 
     protected PdoObj $pdoObj;
 
@@ -132,7 +138,12 @@ abstract class DbPdoDriver implements DbDriverInterface
         }
 
         if (!$this->getUri()->hasQueryKey(self::DONT_PARSE_PARAM)) {
-            list($sql, $params) = ParameterBinder::prepareParameterBindings($this->pdoObj->getUri(), $sql, $params);
+            list($sql, $params) = ParameterBinder::prepareParameterBindings(
+                $this->pdoObj->getUri(),
+                $sql,
+                $params,
+                $this->getUri()->hasQueryKey(self::STRICT_PARAMS)
+            );
         }
 
         if (($cacheInfo['sql'] ?? "") != $sql || empty($cacheInfo['stmt'])) {

@@ -176,6 +176,50 @@ class D1DriverTest extends TestCase
         $this->assertEquals(['Lola'], $body['params']);
     }
 
+    public function testParameterKeyWithLeadingColon(): void
+    {
+        $this->client->queueSuccess();
+        $this->createExecutor()->execute(
+            'SELECT * FROM Dogs WHERE Name = :name AND Breed = :breed',
+            [':name' => 'Lola', 'breed' => 'Pincher']
+        );
+
+        $body = $this->client->getLastBody();
+
+        $this->assertEquals('SELECT * FROM Dogs WHERE Name = ? AND Breed = ?', $body['sql']);
+        $this->assertEquals(['Lola', 'Pincher'], $body['params']);
+    }
+
+    public function testPositionalParametersAreRejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->createExecutor()->execute('SELECT * FROM Dogs WHERE Id = ?', [7]);
+    }
+
+    public function testStrictParamsThrowsOnMissingParameter(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Missing value for the parameter(s): :age');
+        $this->createExecutor(self::URI . '?' . DbPdoDriver::STRICT_PARAMS . '=1')->execute(
+            'SELECT * FROM Dogs WHERE Name = :name AND Age = :age',
+            ['name' => 'Lola']
+        );
+    }
+
+    public function testStrictParamsWithAllValuesBinds(): void
+    {
+        $this->client->queueSuccess();
+        $this->createExecutor(self::URI . '?' . DbPdoDriver::STRICT_PARAMS . '=1')->execute(
+            'SELECT * FROM Dogs WHERE Name = :name AND Age = :age',
+            ['name' => 'Lola', ':age' => 3]
+        );
+
+        $body = $this->client->getLastBody();
+
+        $this->assertEquals('SELECT * FROM Dogs WHERE Name = ? AND Age = ?', $body['sql']);
+        $this->assertEquals(['Lola', 3], $body['params']);
+    }
+
     public function testPlaceholderInsideQuotedLiteralIsNotBound(): void
     {
         $this->client->queueSuccess();

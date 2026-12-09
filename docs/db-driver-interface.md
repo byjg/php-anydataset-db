@@ -120,7 +120,7 @@ if (!$dbDriver->isConnected()) {
 }
 
 // Basic query execution (using executor)
-$iterator = $executor->getIterator("SELECT * FROM users WHERE active = :active", [':active' => true]);
+$iterator = $executor->getIterator("SELECT * FROM users WHERE active = :active", ['active' => true]);
 foreach ($iterator as $row) {
     echo $row->get('name') . "\n";
 }
@@ -128,21 +128,21 @@ foreach ($iterator as $row) {
 // Using SqlStatement
 $sqlStatement = new SqlStatement(
     "SELECT * FROM users WHERE active = :active AND role = :role",
-    [':active' => true]
+    ['active' => true]
 );
-$iterator = $executor->getIterator($sqlStatement, [':role' => 'admin']);
+$iterator = $executor->getIterator($sqlStatement, ['role' => 'admin']);
 
 // Transaction example (can use either executor or driver)
 $executor->beginTransaction(IsolationLevelEnum::Serializable);
 try {
     $userId = $executor->executeAndGetId("INSERT INTO users (name, email) VALUES (:name, :email)", [
-        ':name' => 'John Doe',
-        ':email' => 'john@example.com'
+        'name' => 'John Doe',
+        'email' => 'john@example.com'
     ]);
 
     $executor->execute(
         "INSERT INTO user_roles (user_id, role) VALUES (:user_id, :role)",
-        [':user_id' => $userId, ':role' => 'admin']
+        ['user_id' => $userId, 'role' => 'admin']
     );
 
     $executor->commitTransaction();
@@ -165,7 +165,7 @@ use ByJG\AnyDataset\Db\Factory;
 $dbDriver = Factory::getDbInstance('mysql://user:password@host/database');
 
 // ⚠️ Removed in version 7.0: direct query methods on the driver no longer exist (6.x only)
-$iterator = $dbDriver->getIterator("SELECT * FROM users WHERE active = :active", [':active' => true]);
+$iterator = $dbDriver->getIterator("SELECT * FROM users WHERE active = :active", ['active' => true]);
 foreach ($iterator as $row) {
     echo $row->get('name') . "\n";
 }
@@ -181,6 +181,7 @@ the `DbPdoDriver` abstract class, which provides many of the required implementa
 namespace MyApp\Database;
 
 use ByJG\AnyDataset\Db\DbPdoDriver;
+use ByJG\AnyDataset\Db\SqlDialect\GenericPdoDialect;
 use Override;
 
 class MyCustomDriver extends DbPdoDriver
@@ -189,6 +190,12 @@ class MyCustomDriver extends DbPdoDriver
     public static function schema()
     {
         return "mycustom";
+    }
+
+    #[Override]
+    public function getSqlDialectClass(): string
+    {
+        return GenericPdoDialect::class; // or your own SqlDialectInterface implementation
     }
     
     // Override other methods as needed

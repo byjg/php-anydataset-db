@@ -23,8 +23,8 @@ $executor = DatabaseExecutor::using($dbDriver);
 $dbDriver->beginTransaction(IsolationLevelEnum::Serializable);
 try {
     // ... Perform your queries
-    $executor->execute("INSERT INTO table (field) VALUES (:value)", [':value' => 'test']);
-    $executor->execute("UPDATE table SET field = :value WHERE id = :id", [':value' => 'updated', ':id' => 1]);
+    $executor->execute("INSERT INTO table (field) VALUES (:value)", ['value' => 'test']);
+    $executor->execute("UPDATE table SET field = :value WHERE id = :id", ['value' => 'updated', 'id' => 1]);
     
     $dbDriver->commitTransaction(); // Commit all changes
 } catch (\Exception $ex) {
@@ -134,13 +134,17 @@ function mainFunction(DbDriverInterface $dbDriver)
     $dbDriver->beginTransaction(IsolationLevelEnum::Serializable);
     try {
         // ... Do your queries
-        DatabaseExecutor::using($dbDriver)->execute("INSERT INTO table (field) VALUES (:value)", [':value' => 'test']);
+        DatabaseExecutor::using($dbDriver)->execute("INSERT INTO table (field) VALUES (:value)", ['value' => 'test']);
         
         nestedFunction($dbDriver);
 
         $dbDriver->commitTransaction();
     } catch (\Exception $ex) {
-        $dbDriver->rollbackTransaction();
+        // nestedFunction may have rolled back already; rolling back again would throw
+        // TransactionNotStartedException and hide $ex
+        if ($dbDriver->hasActiveTransaction()) {
+            $dbDriver->rollbackTransaction();
+        }
         throw $ex;
     }
 }
@@ -150,7 +154,7 @@ function nestedFunction(DbDriverInterface $dbDriver)
     $dbDriver->beginTransaction(IsolationLevelEnum::Serializable, allowJoin: true);
     try {
         // ... Do your queries
-        DatabaseExecutor::using($dbDriver)->execute("UPDATE table SET field = :value WHERE id = :id", [':value' => 'updated', ':id' => 1]);
+        DatabaseExecutor::using($dbDriver)->execute("UPDATE table SET field = :value WHERE id = :id", ['value' => 'updated', 'id' => 1]);
         
         $dbDriver->commitTransaction();
     } catch (\Exception $ex) {
@@ -172,6 +176,10 @@ Explanation:
 4. The `nestedFunction` commits its transaction, but the database commit is deferred until the `mainFunction` commits.
 5. The `mainFunction` commits the transaction.
 6. The entire transaction is committed to the database.
+
+If `nestedFunction` fails, its `rollbackTransaction()` rolls back the whole transaction and sets the counter to 0.
+`rollbackTransaction()` without an active transaction throws `TransactionNotStartedException`, so the outer `catch`
+checks `hasActiveTransaction()` first and rethrows the original exception.
 
 ## Transaction Counter
 

@@ -95,7 +95,7 @@ use ByJG\AnyDataset\Core\Row;
 $sql = "SELECT * FROM your_table WHERE id = :id";
 
 // Execute the query with parameters using DatabaseExecutor (recommended)
-$iterator = $executor->getIterator($sql, [':id' => 1]);
+$iterator = $executor->getIterator($sql, ['id' => 1]);
 
 // Fetch results
 foreach ($iterator as $row) {
@@ -126,8 +126,8 @@ use ByJG\AnyDataset\Db\SqlStatement;
 $sql = new SqlStatement("SELECT * FROM your_table WHERE status = :status");
 
 // Execute with different parameters using DatabaseExecutor
-$activeUsers = $executor->getIterator($sql, [':status' => 'active']);
-$inactiveUsers = $executor->getIterator($sql, [':status' => 'inactive']);
+$activeUsers = $executor->getIterator($sql, ['status' => 'active']);
+$inactiveUsers = $executor->getIterator($sql, ['status' => 'inactive']);
 ```
 
 ## 4. Insert, Update, or Delete data
@@ -139,10 +139,10 @@ Insert data:
 ```php
 <?php
 $sql = "INSERT INTO your_table (name, age) VALUES (:name, :age)";
-$executor->execute($sql, [':name' => 'John', ':age' => 30]);
+$executor->execute($sql, ['name' => 'John', 'age' => 30]);
 
 // Get the last inserted ID
-$lastId = $executor->executeAndGetId($sql, [':name' => 'Jane', ':age' => 25]);
+$lastId = $executor->executeAndGetId($sql, ['name' => 'Jane', 'age' => 25]);
 echo "Last inserted ID: $lastId";
 ```
 
@@ -151,7 +151,7 @@ Update data:
 ```php
 <?php
 $sql = "UPDATE your_table SET age = :age WHERE name = :name";
-$executor->execute($sql, [':age' => 31, ':name' => 'John']);
+$executor->execute($sql, ['age' => 31, 'name' => 'John']);
 ```
 
 Delete data:
@@ -159,8 +159,16 @@ Delete data:
 ```php
 <?php
 $sql = "DELETE FROM your_table WHERE name = :name";
-$executor->execute($sql, [':name' => 'John']);
+$executor->execute($sql, ['name' => 'John']);
 ```
+
+### Parameters
+
+Placeholders are named (`:name`). Pass the values keyed by the name, with or without the colon:
+`['name' => 'John']` and `[':name' => 'John']` are the same. A placeholder without a value is replaced
+by `null`; add `DbPdoDriver::STRICT_PARAMS` to the connection URI to throw `InvalidArgumentException`
+instead (see [Passing Parameters to PDODriver](parameters.md)). Positional `?` placeholders are not
+supported: a list of values (`[1, 'John']`) throws `InvalidArgumentException`.
 
 ## 5. Transactions
 
@@ -175,10 +183,10 @@ $executor->beginTransaction(IsolationLevelEnum::Serializable);
 
 try {
     // Perform multiple operations
-    $executor->execute("INSERT INTO users (name) VALUES (:name)", [':name' => 'John']);
-    $userId = $executor->executeAndGetId("INSERT INTO users (name) VALUES (:name)", [':name' => 'Jane']);
+    $executor->execute("INSERT INTO users (name) VALUES (:name)", ['name' => 'John']);
+    $userId = $executor->executeAndGetId("INSERT INTO users (name) VALUES (:name)", ['name' => 'Jane']);
     $executor->execute("INSERT INTO user_roles (user_id, role) VALUES (:user_id, :role)",
-        [':user_id' => $userId, ':role' => 'admin']);
+        ['user_id' => $userId, 'role' => 'admin']);
 
     // Commit the transaction if all operations succeed
     $executor->commitTransaction();
@@ -254,11 +262,11 @@ $dbDriver = Factory::getDbInstance($connectionString);
 $executor = DatabaseExecutor::using($dbDriver);
 
 // Create a reusable SQL statement with caching
-$sql = new SqlStatement("SELECT * FROM your_table WHERE age > :age");
-$sql->withCache(new ArrayCacheEngine(), 'age_query', 60);
+$sql = (new SqlStatement("SELECT * FROM your_table WHERE age > :age"))
+    ->withCache(new ArrayCacheEngine(), 'age_query', 60);
 
 // Execute the query with parameters
-$iterator = $executor->getIterator($sql, [':age' => 25]);
+$iterator = $executor->getIterator($sql, ['age' => 25]);
 
 // Loop through the results
 foreach ($iterator as $row) {
@@ -269,7 +277,7 @@ foreach ($iterator as $row) {
 // Insert a new record
 $executor->execute(
     "INSERT INTO your_table (name, age) VALUES (:name, :age)",
-    [':name' => 'Alice', ':age' => 28]
+    ['name' => 'Alice', 'age' => 28]
 );
 
 // Disconnect from the database

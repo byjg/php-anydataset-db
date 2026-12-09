@@ -7,8 +7,10 @@ sidebar_position: 16
 ## Unit Tests (no DBConnection)
 
 ```bash
-vendor/bin/phpunit
+vendor/bin/phpunit tests/
 ```
+
+`vendor/bin/phpunit` without arguments runs `tests/` and the database tests of `testsdb/`.
 
 ## Running database tests
 
@@ -18,18 +20,18 @@ can use to start the databases for test.
 ### Starting the target databases
 
 ```bash
-docker-compose up -d postgres mysql
+docker compose up -d postgres mysql
 ```
 
 ### Running the tests against the databases
 
 ```bash
-vendor/bin/testsdb/PdoMySqlTest.php 
-vendor/bin/testsdb/PdoSqliteTest.php 
-vendor/bin/testsdb/PdoDuckdbTest.php 
-vendor/bin/testsdb/PdoPostgresTest.php 
-vendor/bin/testsdb/PdoDblibTest.php 
-vendor/bin/testsdb/PdoSqlsrvTest.php 
+vendor/bin/phpunit testsdb/PdoMySqlTest.php
+vendor/bin/phpunit testsdb/PdoSqliteTest.php
+vendor/bin/phpunit testsdb/PdoDuckdbTest.php
+vendor/bin/phpunit testsdb/PdoPostgresTest.php
+vendor/bin/phpunit testsdb/PdoDblibTest.php
+vendor/bin/phpunit testsdb/PdoSqlsrvTest.php
 ```
 
 Optionally you can set the host and password used by the unit tests

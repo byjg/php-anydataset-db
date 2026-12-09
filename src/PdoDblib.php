@@ -49,7 +49,15 @@ class PdoDblib extends PdoPdo
             'SET CONCAT_NULL_YIELDS_NULL ON',
         ];
 
-        parent::__construct($this->getMssqlUri($connUri), [], [], $executeAfterConnect);
+        // getMssqlUri() builds a new URI: keep the library keys (dont_parse_param, strict_params) the user set.
+        $mssqlUri = $this->getMssqlUri($connUri);
+        foreach (DbPdoDriver::LIBRARY_KEYS as $key) {
+            if ($connUri->hasQueryKey($key)) {
+                $mssqlUri = $mssqlUri->withQueryKeyValue($key, (string)$connUri->getQueryPart($key));
+            }
+        }
+
+        parent::__construct($mssqlUri, [], [], $executeAfterConnect);
     }
 
     protected function getMssqlUri(Uri $connUri): Uri

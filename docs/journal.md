@@ -53,6 +53,8 @@ and DELETEs are re-inserted.
 
 ```php
 <?php
+use ByJG\AnyDataset\Db\DatabaseExecutor;
+use ByJG\AnyDataset\Db\Factory;
 use ByJG\AnyDataset\Db\Journal\JournalRecorder;
 use ByJG\AnyDataset\Db\Journal\JournalRestorer;
 use PHPUnit\Framework\TestCase;

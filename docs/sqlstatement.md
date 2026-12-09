@@ -166,7 +166,7 @@ class User
 $db = Factory::getDbInstance("mysql://user:password@server/schema");
 $executor = \ByJG\AnyDataset\Db\DatabaseExecutor::using($db);
 
-$sql = (new SqlStatement("SELECT id, name FROM users WHERE active = :active", [':active' => true]))
+$sql = (new SqlStatement("SELECT id, name FROM users WHERE active = :active", ['active' => true]))
     ->withEntityClass(User::class);
 
 $it = $executor->getIterator($sql);

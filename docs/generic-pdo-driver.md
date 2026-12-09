@@ -58,6 +58,6 @@ pdo://<user>:<password>@<pdo-driver>?<pdo-arguments>
 To connect to a MySQL database using a Unix Socket, use a URI format like this:
 
 ```php
-$uri = new Uri("pdo://root:password@mysql?unix_socket=/var/run/mysqld/mysqld.sock&dname=mydatabase");
+$uri = new Uri("pdo://root:password@mysql?unix_socket=/var/run/mysqld/mysqld.sock&dbname=mydatabase");
 ```
 

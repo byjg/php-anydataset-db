@@ -13,7 +13,7 @@ Both are available on Linux. See [Installing the PHP database extensions](instal
 
 ## Dblib
 
-You can check if there is a PHP extension `php_dblib` installed in your system. If you have this extension, you can use the following URI:
+You can check if there is a PHP extension `pdo_dblib` installed in your system. If you have this extension, you can use the following URI:
 
 ```php
 <?php
@@ -22,7 +22,7 @@ $conn = \ByJG\AnyDataset\Db\Factory::getDbInstance("dblib://username:password@ho
 
 ## SqlSrv
 
-You can check if there is a PHP extension `php_sqlsrv` installed in your system. If you have this extension, you can use the following URI:
+You can check if there is a PHP extension `pdo_sqlsrv` installed in your system. If you have this extension, you can use the following URI:
 
 ```php
 <?php

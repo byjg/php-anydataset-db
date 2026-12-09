@@ -66,6 +66,8 @@ $executor->execute('insert into table (a) values (1)'); // Will select route1;
 Routes are tried in the order they were added, and the first one that matches wins. Adding the same route twice
 (e.g. the same table for two route names) does not replace the first one: the first one added keeps matching.
 
+The insert routes match `INSERT INTO table (columns) ...`: an `INSERT` without the column list is not matched.
+
 The `$table`, `$field` and `$value` arguments are matched literally (a table `a.b` does not match `axb`).
 All routes are matched case-insensitively: `addRouteForRead('x', 'Users')` matches `select * from users`, and
 `addRouteForFilter('x', 'email', 'A@B')` matches `email = 'a@b'`.
@@ -105,7 +107,7 @@ $route->addRouteForRead('slaves');
 $executor = DatabaseExecutor::using($route);
 
 // Example usage
-$executor->execute('INSERT INTO users (name) VALUES (?)', ['John']); // Goes to master
+$executor->execute('INSERT INTO users (name) VALUES (:name)', ['name' => 'John']); // Goes to master
 $users = $executor->getIterator('SELECT * FROM users')->toArray(); // Goes to slaves
 ```
 
@@ -149,7 +151,7 @@ $executor = DatabaseExecutor::using($route);
 // Example usage
 $executor->getIterator('SELECT * FROM users'); // Uses db1
 $executor->getIterator('SELECT * FROM products'); // Uses db2
-$executor->execute('INSERT INTO orders VALUES (...)'); // Uses db3
+$executor->execute('INSERT INTO orders (id, total) VALUES (...)'); // Uses db3
 ```
 
 ### Filtering Based on WHERE Clause

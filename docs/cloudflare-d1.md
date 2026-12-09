@@ -78,6 +78,11 @@ foreach ($executor->getIterator("SELECT * FROM Dogs WHERE Breed = :breed", ['bre
 
 Named parameters are translated into the positional `?` placeholders the D1 API expects, so you
 write the same SQL as everywhere else in the library.
+Write the named placeholders yourself: a list of values for `?` placeholders throws
+`InvalidArgumentException` (unless `DbPdoDriver::DONT_PARSE_PARAM` is set, which sends the SQL and the
+values untouched).
+A placeholder without a value becomes `null`; add `DbPdoDriver::STRICT_PARAMS` to the URI
+(`d1://...?strict_params=1`) to throw `InvalidArgumentException` instead.
 
 ## Using a different HTTP client
 
