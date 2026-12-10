@@ -6,7 +6,7 @@ sidebar_position: 4
 
 You can easily cache query results to improve performance, especially for long-running queries.
 To enable caching, you need to include a PSR-16 compliant caching library in your project.
-We recommend using the `byjg/cache` library.
+We recommend using the `byjg/cache-engine` library.
 
 Additionally, you must use the `SqlStatement` class to prepare the query and cache the results.
 
@@ -183,8 +183,8 @@ For example:
 $sql = $sql->withCache($cache, 'user_list', 60);
 $iterator = $executor->getIterator($sql, ['status' => 'active', 'role' => 'admin']);
 
-// The actual cache key used internally will be:
-// 'user_list:' + md5(json_encode(['status' => 'active', 'role' => 'admin']))
+// The actual cache key used internally will be (parameters sorted by key):
+// 'user_list:' + md5(json_encode(['role' => 'admin', 'status' => 'active']))
 // Something like: 'user_list:a1b2c3d4e5f6...'
 ```
 
@@ -207,6 +207,6 @@ Note: Parameters are sorted by key before hashing to ensure consistent cache key
 
 ```php
 <?php
-// Manually clear cache entries when data changes
-$cache->delete('my_cache_key');
+// Manually clear a cache entry when data changes: the key is the base key, ':' and the hash of the parameters
+$cache->delete('my_cache_key:' . md5(json_encode(['param' => 'value'])));
 ```

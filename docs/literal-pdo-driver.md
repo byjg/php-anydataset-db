@@ -21,6 +21,7 @@ $literal = new \ByJG\AnyDataset\Db\PdoLiteral("sqlite::memory:");
 
 - You cannot use the `Factory::getDbInstance` method to obtain the database instance. Instead, you must use the
   `PdoLiteral` object directly.
-- The `DBHelper` functionality is not compatible with the `PdoLiteral` object.
+- The SQL dialect (`getSqlDialect()`) is chosen from the PDO driver of the connection: MySQL, SQLite, PostgreSQL,
+  SQL Server, Oracle and DuckDB get their own dialect; any other driver gets `GenericPdoDialect`.
 
 

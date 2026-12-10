@@ -223,7 +223,8 @@ class DbD1Driver implements DbDriverInterface
      * expected by the D1 API.
      *
      * Placeholders inside single quoted literals are preserved, a placeholder without a matching
-     * parameter becomes the literal "null" (the same behaviour as ParameterBinder), and a parameter
+     * parameter becomes the literal "null" (the same behaviour as ParameterBinder; with
+     * DbPdoDriver::STRICT_PARAMS it throws), and a parameter
      * used more than once binds its value once per occurrence.
      *
      * @param array<string, mixed>|null $params
@@ -231,12 +232,14 @@ class DbD1Driver implements DbDriverInterface
      */
     protected function bindPositional(string $sql, ?array $params = null): array
     {
-        $params = $params ?? [];
+        $params = ParameterBinder::normalizeParameterKeys($params);
         $bound = [];
+        $usedNames = [];
+        $missingNames = [];
 
         $parsed = preg_replace_callback(
             self::PARAM_PATTERN,
-            function (array $match) use (&$bound, $params): string {
+            function (array $match) use (&$bound, &$usedNames, &$missingNames, $params): string {
                 // The alternation matched a quoted literal, not a placeholder.
                 if (!isset($match['param']) || $match['param'] === '') {
                     return $match[0];
@@ -244,15 +247,22 @@ class DbD1Driver implements DbDriverInterface
 
                 $name = $match['param'];
                 if (!array_key_exists($name, $params)) {
+                    $missingNames[] = $name;
                     return 'null';
                 }
 
+                $usedNames[] = $name;
                 $bound[] = $this->normalizeValue($params[$name]);
 
                 return '?';
             },
             $sql
         );
+
+        ParameterBinder::rejectPositionalParameters($params, $usedNames);
+        if ($this->connectionUri->hasQueryKey(DbPdoDriver::STRICT_PARAMS)) {
+            ParameterBinder::rejectMissingParameters($missingNames);
+        }
 
         return [$parsed ?? $sql, $bound];
     }

@@ -42,7 +42,7 @@ $iterator = $executor->getIterator('SELECT * FROM users');
 
 ### Affected Methods
 
-The following methods on `DbDriverInterface` implementations are deprecated:
+The following methods were removed from the `DbDriverInterface` implementations:
 
 - `getIterator()`
 - `getScalar()`
@@ -274,9 +274,9 @@ $concat = $dialect->concat("'Hello '", "name");
 **Before:**
 
 ```php
-use ByJG\AnyDataset\Db\DatabaseRouter;
+use ByJG\AnyDataset\Db\Route;
 
-$route = new DatabaseRouter();
+$route = new Route();
 $route->addDriver('master', $masterDriver);
 $route->addRouteForWrite('master');
 ```
@@ -311,7 +311,7 @@ Use this checklist to ensure your code is ready for version 7.0:
 - [ ] Update imports: `use ByJG\AnyDataset\Db\Helpers\*` → `use ByJG\AnyDataset\Db\SqlDialect\*`
 - [ ] Replace `Route` with `DatabaseRouter`
 - [ ] Update class names: `Db*Functions` → `*Dialect`
-- [ ] Replace `DbBaseFunctions` constants with `BaseDialect` constants
+- [ ] Replace `DbBaseFunctions` constants with `BaseSqlDialect` constants
 - [ ] Update any direct instantiation of helper/dialect classes
 
 ### Search Commands

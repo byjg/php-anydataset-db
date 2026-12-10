@@ -4,6 +4,7 @@ namespace Tests;
 
 use ByJG\AnyDataset\Db\ParameterBinder;
 use ByJG\Util\Uri;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -151,6 +152,74 @@ class ParameterBinderTest extends TestCase
                 $uri,
                 $sql,
                 $paramIn
+            )
+        );
+    }
+
+    public function testParameterKeyWithLeadingColon()
+    {
+        $this->assertEquals(
+            [
+                'select * from table where name = :name and age = :age',
+                ['name' => 'John', 'age' => 43]
+            ],
+            ParameterBinder::prepareParameterBindings(
+                new Uri('mysql://host'),
+                'select * from table where name = :name and age = :age',
+                [':name' => 'John', 'age' => 43]
+            )
+        );
+    }
+
+    public function testPositionalParametersAreRejected()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        ParameterBinder::prepareParameterBindings(
+            new Uri('mysql://host'),
+            'select * from table where name = ? and age = ?',
+            ['John', 43]
+        );
+    }
+
+    public function testNumericNamedPlaceholderIsBound()
+    {
+        $this->assertEquals(
+            [
+                'select * from table where name = :0',
+                [0 => 'John']
+            ],
+            ParameterBinder::prepareParameterBindings(
+                new Uri('mysql://host'),
+                'select * from table where name = :0',
+                ['John']
+            )
+        );
+    }
+
+    public function testStrictModeThrowsAndNamesTheMissingPlaceholders()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Missing value for the parameter(s): :age, :date');
+        ParameterBinder::prepareParameterBindings(
+            new Uri('mysql://host'),
+            'select * from table where name = :name and age = :age and date = :date and age2 = :age',
+            ['name' => 'John'],
+            true
+        );
+    }
+
+    public function testStrictModeWithAllValuesBinds()
+    {
+        $this->assertEquals(
+            [
+                'select * from table where name = :name and age = :age',
+                ['name' => 'John', 'age' => null]
+            ],
+            ParameterBinder::prepareParameterBindings(
+                new Uri('mysql://host'),
+                'select * from table where name = :name and age = :age',
+                [':name' => 'John', 'age' => null],
+                true
             )
         );
     }

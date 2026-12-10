@@ -168,4 +168,10 @@ class DbPdoUriTest extends TestCase
             ],
         ];
     }
+
+    public function testStrictParamsIsNotPassedToThePdoConnectionString()
+    {
+        $dbPdoUri = new PdoObj(new Uri("mysql://localhost/dbname?charset=utf8&" . DbPdoDriver::STRICT_PARAMS . "=1"));
+        $this->assertEquals("mysql:host=localhost;dbname=dbname;charset=utf8", $dbPdoUri->getConnStr());
+    }
 }

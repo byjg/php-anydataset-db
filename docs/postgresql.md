@@ -24,7 +24,7 @@ $iterator = \ByJG\AnyDataset\Db\DatabaseExecutor::using($db)
     ->getIterator('select * from table where field = :value', ['value' => 10]);
 foreach ($iterator as $row) {
     // Do Something
-    // $row->getField('field');
+    // $row->get('field');
 }
 ```
 

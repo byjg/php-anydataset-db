@@ -3,6 +3,7 @@
 namespace Tests;
 
 use ByJG\AnyDataset\Db\DatabaseExecutor;
+use ByJG\AnyDataset\Db\DbPdoDriver;
 use ByJG\AnyDataset\Db\Factory;
 use ByJG\AnyDataset\Db\Interfaces\DbDriverInterface;
 use ByJG\AnyDataset\Db\SqlDialect\SqliteDialect;
@@ -633,6 +634,58 @@ class PdoSqliteTest extends TestCase
             [],
             $result
         );
+    }
+
+    public function testParameterKeyWithLeadingColon()
+    {
+        $iterator = $this->executor->getIterator('select * from info where id = :id', [':id' => 1]);
+
+        $this->assertEquals(
+            [
+                ['id' => 1, 'iduser' => 1, 'number' => 10.45, 'property' => 'xxx'],
+            ],
+            $iterator->toArray()
+        );
+
+        $this->executor->execute(
+            'insert into info (iduser, number, property) values (:iduser, :number, :property)',
+            [':iduser' => 3, ':number' => 5, ':property' => 'colon']
+        );
+        $this->assertEquals('colon', $this->executor->getScalar('select property from info where id = 4'));
+    }
+
+    public function testPositionalParametersAreRejected()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->executor->getIterator('select * from info where id = ?', [1]);
+    }
+
+    public function testStrictParamsThrowsOnMissingParameter()
+    {
+        $executor = DatabaseExecutor::using(
+            Factory::getDbInstance('sqlite:///tmp/test.db?' . DbPdoDriver::STRICT_PARAMS . '=1')
+        );
+
+        $this->assertEquals(
+            'xxx',
+            $executor->getScalar('select property from info where id = :id', [':id' => 1])
+        );
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Missing value for the parameter(s): :id');
+        $executor->getIterator('select * from info where id = :id', []);
+    }
+
+    public function testDontParseParamSkipsStrictParams()
+    {
+        $executor = DatabaseExecutor::using(
+            Factory::getDbInstance(
+                'sqlite:///tmp/test.db?' . DbPdoDriver::STRICT_PARAMS . '=1&' . DbPdoDriver::DONT_PARSE_PARAM . '=1'
+            )
+        );
+
+        // The SQL goes to PDO untouched: SQLite binds the missing :id as NULL instead of throwing.
+        $this->assertEquals([], $executor->getIterator('select * from info where id = :id', [])->toArray());
     }
 
 

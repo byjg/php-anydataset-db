@@ -120,7 +120,9 @@ class PdoObj
         }
 
         parse_str($query ?? '', $queryArr);
-        unset($queryArr[DbPdoDriver::DONT_PARSE_PARAM]);
+        foreach (DbPdoDriver::LIBRARY_KEYS as $key) {
+            unset($queryArr[$key]);
+        }
 
         $pdoAr = array_merge($pdoAr, array_map(function ($k, $v) {
             return "$k=" . urldecode($v);

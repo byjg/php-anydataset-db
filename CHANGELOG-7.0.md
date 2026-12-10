@@ -1,8 +1,5 @@
 # Changelog - Version 7.0
 
-> **Status: in development.** This document tracks changes landing on the `7.0` branch.
-> Nothing here is released yet, and the contents may still change.
-
 ## Overview
 
 Version 7.0 completes the architectural refactoring started in 6.0: the query methods deprecated
@@ -228,6 +225,18 @@ for each instance (a UUID, the current time) on a property without a column is t
 every row of a query: set it after reading, or give it a column. See
 [Entity Mapping](docs/entity.md).
 
+### Changed: parameter keys with a colon, and positional parameters
+
+A parameter key may now start with a colon: `[':id' => 1]` binds `:id` like `['id' => 1]`. In 6.x the
+colon key matched nothing, so `:id` silently became `null` and the query returned nothing (or inserted NULL).
+
+Positional parameters (`?` placeholders with a list of values such as `[1]`) were never supported, in
+any version: the values were dropped and the `?` placeholders reached the database without a value.
+They now throw `InvalidArgumentException`.
+**Migration:** write named placeholders (`WHERE id = :id`) and pass `['id' => 1]`.
+A named placeholder without a value is still replaced by `null`, as in 6.x (see
+[Strict parameters](#6-strict-parameters) to make it throw).
+
 ## New Features
 
 ### 1. Executor Observers
@@ -296,7 +305,20 @@ the property handler. It must give the entity the same values as
 mapping once per query (byjg/micro-orm does). Without a transformer, or with any other transformer,
 nothing changes.
 
-**Documentation:** [Entity Mapping](docs/entity.md)
+**Documentation:** [Filling entities yourself](docs/entity-hydrator.md)
+
+### 6. Strict parameters
+
+Add `DbPdoDriver::STRICT_PARAMS` (`strict_params`) to the connection URI and a named placeholder
+without a value throws `InvalidArgumentException` naming the placeholder(s), instead of becoming
+`null`. Works on the PDO drivers, OCI8 and Cloudflare D1. Off by default; `DONT_PARSE_PARAM` skips it.
+
+```php
+$uri = Uri::getInstance("mysql://root:password@localhost/mydb")
+    ->withQueryKeyValue(DbPdoDriver::STRICT_PARAMS, "1");
+```
+
+**Documentation:** [Passing Parameters to PDODriver](docs/parameters.md)
 
 ## Performance
 
@@ -323,6 +345,9 @@ nothing changes.
   untyped property got an array. They are now read at the first level: the object stays an object.
 - PDO drivers and `DbOci8Driver`: a boolean parameter is bound as `1`/`0`. `false` was bound as `''`,
   which MySQL, PostgreSQL and integer columns rejected, SQLite stored as text and Oracle stored as NULL.
+- SQL Server (`sqlsrv://`, `dblib://`): `DbPdoDriver::DONT_PARSE_PARAM` and `DbPdoDriver::STRICT_PARAMS` in the
+  connection URI were ignored, because the driver builds a new URI for PDO. They are now kept (and still not sent
+  in the DSN).
 
 ## Known Limitations
 
@@ -369,9 +394,6 @@ nothing changes.
 - `byjg/cache-engine` is now `^7.0`.
 - `byjg/uri` is now `^7.0`.
 - `byjg/webrequest` is now `^7.0`.
-
-While 7.0 is unreleased these resolve to `7.0.x-dev` from each component's
-`7.0` branch, via `minimum-stability: dev` with `prefer-stable: true`.
 
 ## Toolchain
 

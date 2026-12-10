@@ -5,6 +5,8 @@ namespace TestDb;
 use ByJG\AnyDataset\Db\DatabaseExecutor;
 use ByJG\AnyDataset\Db\DbPdoDriver;
 use ByJG\AnyDataset\Db\Factory;
+use ByJG\AnyDataset\Db\PdoSqlsrv;
+use InvalidArgumentException;
 use PDOException;
 
 class PdoDblibTest extends BasePdo
@@ -67,6 +69,27 @@ class PdoDblibTest extends BasePdo
         $newUri = $this->executor->getDriver()->getUri()->withQueryKeyValue(DbPdoDriver::DONT_PARSE_PARAM, "")->withScheme("pdo");
         $newConn = Factory::getDbInstance($newUri);
         $it = DatabaseExecutor::using($newConn)->getIterator('select Id, Breed, Name, Age from Dogs where id = :field', ["field" => 1]);
+        $this->assertCount(1, $it->toArray());
+    }
+
+    public function testLibraryKeysFromTheUserUri()
+    {
+        // The library keys set on the user's dblib:// or sqlsrv:// URI reach the driver.
+        $scheme = $this->executor->getDriver() instanceof PdoSqlsrv ? 'sqlsrv' : 'dblib';
+        $host = getenv('MSSQL_TEST_HOST') ?: '127.0.0.1';
+        $password = getenv('MSSQL_PASSWORD') ?: 'Pa55word';
+        $userUri = "$scheme://sa:$password@$host/tempdb";
+
+        $strict = DatabaseExecutor::using(Factory::getDbInstance("$userUri?" . DbPdoDriver::STRICT_PARAMS . "=1"));
+        try {
+            $strict->getIterator('select Id from Dogs where id = :field')->toArray();
+            $this->fail('strict_params was ignored');
+        } catch (InvalidArgumentException $ex) {
+            $this->assertSame('Missing value for the parameter(s): :field', $ex->getMessage());
+        }
+
+        $dontParse = DatabaseExecutor::using(Factory::getDbInstance("$userUri?" . DbPdoDriver::DONT_PARSE_PARAM . "="));
+        $it = $dontParse->getIterator('select Id, Breed, Name, Age from Dogs where id = :field', ["field" => 1]);
         $this->assertCount(1, $it->toArray());
     }
 

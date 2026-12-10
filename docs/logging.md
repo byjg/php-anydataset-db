@@ -37,15 +37,11 @@ The database driver automatically logs the following information:
 - SQL queries being executed
 - Query parameters
 - Transaction operations (begin, commit, rollback)
-- Connection events
+- Statements the [Journal](journal.md) skips
 
 ## Log Levels
 
-The driver uses the following log levels:
-
-- `debug`: For SQL queries, parameters, and general database operations
-- `info`: For connection events and transaction operations
-- `error`: For database errors and exceptions
+Everything is logged at the `debug` level. Errors are thrown as exceptions, not logged.
 
 ## Example Usage
 
@@ -89,7 +85,7 @@ $dbDriver->enableLogger($logger);
 
 // Now all database operations will be logged
 \ByJG\AnyDataset\Db\DatabaseExecutor::using($dbDriver)
-    ->execute("INSERT INTO users (name, email) VALUES (?, ?)", ['John Doe', 'john@example.com']);
+    ->execute("INSERT INTO users (name, email) VALUES (:name, :email)", ['name' => 'John Doe', 'email' => 'john@example.com']);
 ```
 
 ## Log Output Example
@@ -97,9 +93,9 @@ $dbDriver->enableLogger($logger);
 When logging is enabled, you'll see output like this in your log file:
 
 ```
-[2024-03-25 10:15:30] database.DEBUG: SQL: INSERT INTO users (name, email) VALUES (?, ?) Params: ["John Doe","john@example.com"] {"sql":"INSERT INTO users (name, email) VALUES (?, ?)","params":["John Doe","john@example.com"]}
-[2024-03-25 10:15:30] database.DEBUG: SQL: Begin transaction {"operation":"begin_transaction"}
-[2024-03-25 10:15:30] database.DEBUG: SQL: Commit transaction {"operation":"commit_transaction"}
+[2024-03-25 10:15:30] database.DEBUG: SQL: INSERT INTO users (name, email) VALUES (:name, :email) Params: {"name":"John Doe","email":"john@example.com"} [] []
+[2024-03-25 10:15:30] database.DEBUG: SQL: Begin transaction [] []
+[2024-03-25 10:15:30] database.DEBUG: SQL: Commit transaction [] []
 ```
 
 ## Available Logging Libraries

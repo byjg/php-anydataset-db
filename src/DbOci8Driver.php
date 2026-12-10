@@ -117,7 +117,12 @@ class DbOci8Driver implements DbDriverInterface
         if (is_null($this->conn)) {
             throw new DbDriverNotConnected('Instance not connected');
         }
-        list($query, $params) = ParameterBinder::prepareParameterBindings($this->connectionUri, $sql, $params);
+        list($query, $params) = ParameterBinder::prepareParameterBindings(
+            $this->connectionUri,
+            $sql,
+            $params,
+            $this->connectionUri->hasQueryKey(DbPdoDriver::STRICT_PARAMS)
+        );
 
         $this->logger->debug("SQL: $query, Params: " . (json_encode($params) ?: '[]'));
 

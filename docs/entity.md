@@ -29,7 +29,7 @@ $conn = \ByJG\AnyDataset\Db\Factory::getDbInstance("mysql://root:password@localh
 $executor = \ByJG\AnyDataset\Db\DatabaseExecutor::using($conn);
 
 // 3. Query with entity mapping by setting the entity class name
-$sql = \ByJG\AnyDataset\Db\SqlStatement::from("SELECT * FROM users WHERE active = :active", [':active' => true])
+$sql = \ByJG\AnyDataset\Db\SqlStatement::from("SELECT * FROM users WHERE active = :active", ['active' => true])
     ->withEntityClass(User::class);
 $iterator = $executor->getIterator($sql);
 
@@ -51,7 +51,8 @@ foreach ($iterator as $row) {
 ## Property Mapping
 
 The entity mapping feature maps database column names directly to object properties. The mapping is case-insensitive, so
-a column named `user_id` would map to a property named `userId`, `USER_ID`, or `user_id`.
+a column named `user_id` would map to a property named `USER_ID` or `user_id`, but not `userId`. To map it to `userId`,
+pass `new \ByJG\Serializer\PropertyHandler\SnakeToCamelCase()` to `withEntityTransformer()` (see below).
 
 For best results:
 
@@ -110,31 +111,22 @@ foreach ($iterator as $row) {
 }
 ```
 
-You can also use the transformer to perform more complex transformations, such as modifying field values:
+You can also use the transformer to perform more complex transformations, such as modifying field values.
+The closure receives the source field, the target property, the value and the database row being copied:
 
 ```php
 <?php
 // Create transformer that calculates values on the fly
 $transformer = new PropertyNameMapper(
     [
-        // Define field mappings
-        'price' => 'price',
-        'currency' => 'currency'
+        'product_id' => 'id',
     ],
-    function ($sourceField, $targetField, $value) {
-        // Convert price to USD based on currency
-        if ($sourceField === 'price' && !empty($this->currency)) {
-            // Store the original price
-            $result = $value;
-            
-            // Also calculate and set the USD price
-            if ($targetField === 'price') {
-                $this->priceInUSD = $value * getCurrencyRate($this->currency);
-            }
-            
-            return $result;
+    function ($sourceField, $targetField, $value, $row) {
+        // Convert price to USD based on the currency of the same row
+        if ($sourceField === 'price') {
+            return $value * getCurrencyRate($row['currency']);
         }
-        
+
         return $value;
     }
 );
@@ -217,7 +209,7 @@ use ByJG\AnyDataset\Db\SqlStatement;
 // Data access layer
 function getUserById(DatabaseExecutor $executor, int $userId): ?User {
     $iterator = $executor->getIterator(
-        SqlStatement::from("SELECT * FROM users WHERE id = :id", [':id' => $userId])
+        SqlStatement::from("SELECT * FROM users WHERE id = :id", ['id' => $userId])
             ->withEntityClass(User::class)
     );
     
@@ -263,7 +255,7 @@ class UserOrder {
 }
 
 $iterator = $executor->getIterator(
-    SqlStatement::from($sql, [':status' => 'completed'])->withEntityClass(UserOrder::class)
+    SqlStatement::from($sql, ['status' => 'completed'])->withEntityClass(UserOrder::class)
 );
 ```
 

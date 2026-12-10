@@ -109,7 +109,7 @@ $concat = $dialect->concat("'This is '", "field1", "'concatenated'");
 // a => a/p
 // A => AM/PM
 $date = $dialect->sqlDate("d-m-Y H:i", "some_field_date");
-$date2 = $dialect->sqlDate(BaseDialect::DMYH, "some_field_date"); // Same as above
+$date2 = $dialect->sqlDate(\ByJG\AnyDataset\Db\SqlDialect\BaseSqlDialect::DMYH, "some_field_date"); // "d-m-Y H:i:s"
 
 // MySQL, PostgreSQL, SQL Server and Oracle support every letter above except Q/q, which only
 // PostgreSQL and Oracle have, and a/p, which is AM/PM everywhere. SQLite's strftime() has no
@@ -119,4 +119,5 @@ $date2 = $dialect->sqlDate(BaseDialect::DMYH, "some_field_date"); // Same as abo
 
 // This will return the fields with proper field delimiter
 // based on the current connection
+$field = $dialect->delimiterField("field1");
 ```
